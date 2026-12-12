@@ -32,13 +32,13 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path dist/package | Out-Null
           Copy-Item dist/DrawingTabletReceiver.exe dist/package/
-          Copy-Item windows/usb_transport.py dist/package/
           @'
           @echo off
           title Drawing Tablet USB Setup
           python usb_transport.py
           pause
           '@ | Set-Content -Encoding ASCII dist/package/Setup-USB.bat
+          Copy-Item windows/usb_transport.py dist/package/
           @'
           @echo off
           title Drawing Tablet Receiver
@@ -48,13 +48,12 @@ jobs:
           @'
           Drawing Tablet to PC - Windows Receiver
 
-          1. Start-Receiver.bat launches the receiver.
-          2. Allow it through Windows Firewall when prompted.
-          3. For USB, connect the tablet with USB debugging enabled and run Setup-USB.bat.
-          4. For Wi-Fi, connect both devices to the same network and enter this PC's IPv4 address in the Android app.
-
-          The receiver listens on TCP port 8765.
-          This prototype maps touch to mouse input. It is not a native pressure-sensitive pen driver.
+          Start-Receiver.bat launches both touch input and the PC screen streamer.
+          Allow it through Windows Firewall when prompted.
+          For USB, connect the tablet with USB debugging enabled and run Setup-USB.bat.
+          For Wi-Fi, connect both devices to the same network and enter this PC's IPv4 address.
+          Touch input listens on TCP 8765. Screen streaming listens on TCP 8766.
+          This initial version mirrors an existing monitor; a future IddCx driver will create an extended display.
           '@ | Set-Content -Encoding UTF8 dist/package/README.txt
           Compress-Archive -Path dist/package/* -DestinationPath dist/DrawingTablet-Windows.zip -Force
 
