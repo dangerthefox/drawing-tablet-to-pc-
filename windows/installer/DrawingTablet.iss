@@ -36,9 +36,9 @@ Name: "{autodesktop}\Drawing Tablet"; Filename: "{app}\Start-DrawingTablet.bat";
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\Configure-Firewall.ps1"""; StatusMsg: "Configuring Windows Firewall..."; Flags: runhidden waituntilterminated
 
 [UninstallRun]
-Filename: "{app}\DrawingTabletDevice.exe"; Parameters: "--stop"; Flags: runhidden waituntilterminated
-Filename: "{app}\DrawingTabletReceiver.exe"; Parameters: ""; Flags: runhidden nowait; RunOnceId: "StopDrawingTabletReceiver"
+Filename: "{app}\Stop-DrawingTablet.bat"; Flags: runhidden waituntilterminated
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\Remove-Firewall.ps1"""; Flags: runhidden waituntilterminated
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\Uninstall-Driver.ps1"""; Flags: runhidden waituntilterminated
 
 [Code]
 var
