@@ -1,33 +1,41 @@
 # Drawing Tablet virtual display driver
 
-This folder contains the first native Windows Indirect Display Driver (IDD) implementation for the Drawing Tablet project.
+This folder contains the Windows Indirect Display Driver (IddCx) foundation and a native software-device creator.
 
-## Implementation base
+## Implemented in this milestone
 
-The UMDF/IddCx lifecycle, monitor enumeration, mode reporting, Direct3D device setup, and swap-chain processing structure are adapted from Microsoft's official **Windows Driver Samples / Indirect Display Driver Sample**:
+- IddCx UMDF driver lifecycle and virtual-monitor mode enumeration, based on Microsoft's official IddSampleDriver.
+- A SwDeviceCreate helper that creates the software device instance expected by the INF.
+- An elevated PowerShell staging script that installs the driver package with PnPUtil and launches the device helper.
 
-https://github.com/microsoft/Windows-driver-samples/tree/main/video/IndirectDisplay
-
-Microsoft's sample is deliberately minimal. Its swap-chain loop currently releases frames without encoding or forwarding them. This initial integration therefore establishes the virtual monitor driver foundation; it does **not yet transport desktop frames to the Android tablet**. The next driver milestone is to hand acquired D3D surfaces to a low-latency encoder/transport path and connect that to the existing Android display client.
+The helper intentionally remains running while the virtual monitor is present. Press Enter in its console window to remove the software device.
 
 ## Build requirements
 
-- Windows 11 SDK and a matching Windows Driver Kit (WDK)
-- Visual Studio 2022 with Desktop development with C++ and the WDK integration
-- x64 build for the current Windows PC target
+- Windows 11 SDK
+- Visual Studio 2022 with Desktop development with C++
+- Windows Driver Kit (WDK) with Visual Studio integration
 
-Build from a Developer Command Prompt:
+Build the device helper:
 
-```powershell
-msbuild windows\driver\DrawingTabletDriver.vcxproj /p:Configuration=Release /p:Platform=x64
-```
+    msbuild windows\driver\device_creator\DeviceCreator.sln /p:Configuration=Release /p:Platform=x64
 
-The generated driver package must be catalog-signed before Windows will install it. A production release requires an appropriate Microsoft driver-signing route. Do not disable Windows driver-signature enforcement for a release build.
+Build the IddCx driver:
 
-## Installation status
+    msbuild windows\driver\DrawingTabletDriver.sln /p:Configuration=Release /p:Platform=x64
 
-The INF declares the virtual display device hardware ID `Root\DrawingTabletDriver`. A companion installer still needs to create that software device instance, stage the signed driver package, and install the user-mode receiver. This repository does not yet contain a finished or signed setup EXE.
+Copy the generated DrawingTabletDriver.dll, the INF, and the generated catalog into one driver package directory before running install-driver.ps1.
 
-## License and attribution
+## Not finished yet
 
-The driver implementation is derived from Microsoft's Windows Driver Samples and retains Microsoft's copyright notice in the source. Review the upstream repository license before redistributing binaries.
+This is not yet a finished SuperDisplay-equivalent driver or signed installer. The IddCx sample's swap-chain callback still needs a production frame transport implementation. The existing windows/display_server.py mirrors a physical monitor; it does not consume frames from the virtual display. Driver package signing and installation have not yet been tested on the target PC.
+
+Windows requires a properly catalog-signed driver package. A production release needs an appropriate Microsoft signing process. Do not turn off Windows driver-signature enforcement to install an unsigned release.
+
+## Upstream reference
+
+The IddCx lifecycle and swap-chain structure are derived from Microsoft's Windows Driver Samples:
+https://github.com/microsoft/Windows-driver-samples/tree/main/video/IndirectDisplay
+
+The software-device creator follows Microsoft's IddSampleApp pattern and Software Device API:
+https://learn.microsoft.com/windows/win32/api/swdevice/nf-swdevice-swdevicecreate
