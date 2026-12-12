@@ -46,3 +46,18 @@ See [docs/PROTOCOL.md](docs/PROTOCOL.md) for the newline-delimited JSON TCP prot
 - [ ] Reconnection and latency diagnostics
 - [ ] Native Windows virtual tablet driver
 - [ ] GitHub Actions APK build
+
+
+## Download the Windows EXE
+
+The standalone Windows receiver is built by the **Build Windows Receiver EXE** workflow.
+
+1. Open the repository's **Actions** tab.
+2. Select **Build Windows Receiver EXE**.
+3. Choose **Run workflow** and run it on the default branch.
+4. When it finishes, open the run and download the **DrawingTablet-Windows** artifact.
+5. Extract the ZIP. Run `Start-Receiver.bat` or `DrawingTabletReceiver.exe`.
+
+For USB, connect the tablet with USB debugging enabled and run `Setup-USB.bat` from the extracted package. This helper requires Android platform-tools (`adb`) installed and available on PATH. For Wi-Fi, put both devices on the same network and enter the PC's IPv4 address in the Android app.
+
+The workflow is manual-only; adding or editing source files will not automatically start a Windows build.
