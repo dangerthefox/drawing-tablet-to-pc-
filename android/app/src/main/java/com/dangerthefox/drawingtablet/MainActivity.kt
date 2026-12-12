@@ -120,6 +120,7 @@ class MainActivity : Activity() {
             status.text = "Enter the PC IPv4 address"
             return
         }
+        setScreenMode(true)
         status.text = "Connecting to $host..."
         network.connect(host, 8765) { success, detail ->
             runOnUiThread {
