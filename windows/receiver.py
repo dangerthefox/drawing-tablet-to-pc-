@@ -1,4 +1,4 @@
-"""TCP touch receiver and PC-screen streamer."""
+"""TCP touch receiver and SuperDisplay monitor streamer."""
 import argparse
 import socketserver
 import threading
@@ -37,8 +37,8 @@ def main():
     parser.add_argument("--display-port", type=int, default=8766)
     parser.add_argument("--fps", type=int, default=30)
     parser.add_argument("--quality", type=int, default=70)
-    parser.add_argument("--monitor", type=int, default=2, help="mss monitor index for screen streaming")
-    parser.add_argument("--input-monitor", type=int, default=2, help="mss monitor index for pen input mapping")
+    parser.add_argument("--monitor", default="superdisplay", help="'superdisplay', 'primary', or an MSS monitor index")
+    parser.add_argument("--input-monitor", default="superdisplay", help="Display receiving pen input")
     args = parser.parse_args()
 
     display_server = DisplayStreamServer(
@@ -50,6 +50,7 @@ def main():
     with ThreadedTCPServer((args.host, args.port), TouchRequestHandler) as server:
         server.input_monitor = args.input_monitor
         print(f"Drawing Tablet touch receiver listening on {args.host}:{args.port}")
+        print(f"SuperDisplay stream target: {args.monitor}; pen target: {args.input_monitor}")
         print(f"PC screen stream listening on {args.host}:{args.display_port}")
         print("USB requires ADB reverse forwarding for ports 8765 and 8766.")
         print("Press Ctrl+C to stop.")
