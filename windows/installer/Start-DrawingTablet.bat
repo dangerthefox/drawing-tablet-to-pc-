@@ -1,3 +1,3 @@
 @echo off
 cd /d "%~dp0"
-start "" "%~dp0DrawingTabletReceiver.exe" --monitor 2 --fps 30 --quality 70
+start "Drawing Tablet Receiver" "%~dp0DrawingTabletReceiver.exe" --monitor superdisplay --input-monitor superdisplay --fps 30 --quality 70
