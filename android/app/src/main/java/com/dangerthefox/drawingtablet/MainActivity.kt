@@ -59,7 +59,7 @@ class MainActivity : Activity() {
         hostInput = android.widget.EditText(this).apply {
             hint = "PC IPv4 address"
             setSingleLine(true)
-            setText("192.168.1.100")
+            setText("")
             setTextColor(Color.WHITE)
             setHintTextColor(Color.GRAY)
         }
