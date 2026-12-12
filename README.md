@@ -26,7 +26,7 @@ The SM-T580 does not contain an active S Pen digitizer. The app can forward Andr
 
 The installer workflow creates a development test-signed driver package. Windows test-signing mode is optional in the installer and requires Secure Boot to be disabled and a restart. This is not suitable for public distribution. A production installer requires Microsoft-approved driver signing (attestation or WHQL) and a production certificate/account.
 
-Do not enable test-signing unless you understand the security implications. The installer does not disable Secure Boot automatically and does not change test-signing mode during uninstall.
+Do not enable test-signing unless you understand the security implications. The installer does not disable Secure Boot automatically and does not change test-signing mode during uninstall. Changing Secure Boot settings can trigger BitLocker recovery on some PCs, so save your BitLocker recovery key before changing firmware settings.
 
 ## Build the Windows setup EXE
 
