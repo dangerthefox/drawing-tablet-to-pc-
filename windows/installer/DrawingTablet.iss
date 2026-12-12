@@ -28,7 +28,17 @@ Source: "..\..\dist\package\*"; DestDir: "{app}"; Flags: recursesubdirs createal
 [Icons]
 Name: "{autoprograms}\Drawing Tablet\Start Drawing Tablet"; Filename: "{app}\Start-DrawingTablet.bat"; WorkingDir: "{app}"
 Name: "{autoprograms}\Drawing Tablet\Stop Virtual Display"; Filename: "{app}\Stop-DrawingTablet.bat"; WorkingDir: "{app}"
+Name: "{autoprograms}\Drawing Tablet\Setup USB"; Filename: "{app}\Setup-USB.bat"; WorkingDir: "{app}"
+Name: "{autoprograms}\Drawing Tablet\Remove USB Forwarding"; Filename: "{app}\Remove-USB.bat"; WorkingDir: "{app}"
 Name: "{autodesktop}\Drawing Tablet"; Filename: "{app}\Start-DrawingTablet.bat"; WorkingDir: "{app}"
+
+[Run]
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\Configure-Firewall.ps1"""; StatusMsg: "Configuring Windows Firewall..."; Flags: runhidden waituntilterminated
+
+[UninstallRun]
+Filename: "{app}\DrawingTabletDevice.exe"; Parameters: "--stop"; Flags: runhidden waituntilterminated
+Filename: "{app}\DrawingTabletReceiver.exe"; Parameters: ""; Flags: runhidden nowait; RunOnceId: "StopDrawingTabletReceiver"
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\Remove-Firewall.ps1"""; Flags: runhidden waituntilterminated
 
 [Code]
 var
