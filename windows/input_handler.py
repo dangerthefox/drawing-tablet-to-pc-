@@ -146,7 +146,7 @@ class InputHandler:
         elif action == "move":
             pi.pointerFlags = POINTER_FLAG_INRANGE | POINTER_FLAG_INCONTACT | POINTER_FLAG_UPDATE
         elif action == "up":
-            pi.pointerFlags = POINTER_FLAG_UP
+            pi.pointerFlags = POINTER_FLAG_INRANGE | POINTER_FLAG_UP
         else:
             pi.pointerFlags = POINTER_FLAG_CANCELED | POINTER_FLAG_UP
 
@@ -171,7 +171,7 @@ class InputHandler:
                     if action in ("up", "cancel"):
                         self.last_x = self.last_y = None
                     return
-            except (OSError, ctypes.ArgumentError) as error:
+            except Exception as error:
                 print(f"[INPUT] Pen injection failed ({error}); switching to mouse.")
                 self.pen_available = False
 
