@@ -48,9 +48,9 @@ jobs:
           Copy-Item windows/driver/DrawingTabletDriver.inf dist/package/driver/
           Copy-Item windows/driver/install-driver.ps1 dist/package/driver/
           $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=Drawing Tablet Development Test" -CertStoreLocation "Cert:\CurrentUser\My" -KeyAlgorithm RSA -KeyLength 2048 -HashAlgorithm SHA256
-          $pwd = ConvertTo-SecureString -String "temporary-build-only" -Force -AsPlainText
+          $certPassword = ConvertTo-SecureString -String "temporary-build-only" -Force -AsPlainText
           $pfx = Join-Path $env:RUNNER_TEMP "drawingtablet-test.pfx"
-          Export-PfxCertificate -Cert $cert -FilePath $pfx -Password $pwd | Out-Null
+          Export-PfxCertificate -Cert $cert -FilePath $pfx -Password $certPassword | Out-Null
           Export-Certificate -Cert $cert -FilePath dist/package/driver/DrawingTabletTest.cer | Out-Null
           $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter signtool.exe | Where-Object { $_.FullName -match "\\x64\\signtool.exe$" } | Select-Object -First 1
           if (-not $signtool) { throw "SignTool.exe was not found in the Windows SDK." }
@@ -91,13 +91,13 @@ jobs:
       - name: Compile setup EXE
         shell: pwsh
         run: |
-          $iscc = Get-Command ISCC.exe -ErrorAction SilentlyContinue
-          if (-not $iscc) {
+          $isccPath = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
+          if (-not $isccPath) {
             $candidate = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
-            if (Test-Path $candidate) { $iscc = Get-Item $candidate }
+            if (Test-Path $candidate) { $isccPath = $candidate }
           }
-          if (-not $iscc) { throw "Inno Setup compiler (ISCC.exe) not found on runner." }
-          & $iscc.Source windows/installer/DrawingTablet.iss
+          if (-not $isccPath) { throw "Inno Setup compiler (ISCC.exe) not found on runner." }
+          & $isccPath windows/installer/DrawingTablet.iss
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
 
       - name: Upload installer artifact
