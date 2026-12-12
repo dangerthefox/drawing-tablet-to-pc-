@@ -13,9 +13,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up MSBuild
-        uses: microsoft/setup-msbuild@v2
-
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -30,62 +27,30 @@ jobs:
         run: |
           pyinstaller --noconfirm --clean --onefile --console --name DrawingTabletReceiver --paths windows windows/receiver.py
 
-      - name: Build native device creator
-        run: |
-          msbuild windows/driver/device_creator/DeviceCreator.sln /m /p:Configuration=Release /p:Platform=x64
-
-      - name: Build IddCx driver package
-        shell: pwsh
-        run: |
-          msbuild windows/driver/DrawingTabletDriver.sln /m /p:Configuration=Release /p:Platform=x64 /p:SignMode=Off
-          $dll = Get-ChildItem windows/driver -Recurse -Filter DrawingTabletDriver.dll | Where-Object { $_.FullName -match 'Release' } | Select-Object -First 1
-          if (-not $dll) { throw "Driver DLL was not produced by MSBuild." }
-          $cat = Get-ChildItem windows/driver -Recurse -Filter DrawingTabletDriver.cat | Where-Object { $_.FullName -match 'Release' } | Select-Object -First 1
-          if (-not $cat) { throw "Driver catalog was not produced by MSBuild." }
-          New-Item -ItemType Directory -Force -Path dist/package/driver | Out-Null
-          Copy-Item $dll.FullName dist/package/driver/DrawingTabletDriver.dll
-          Copy-Item $cat.FullName dist/package/driver/DrawingTabletDriver.cat
-          Copy-Item windows/driver/DrawingTabletDriver.inf dist/package/driver/
-          Copy-Item windows/driver/install-driver.ps1 dist/package/driver/
-          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=Drawing Tablet Development Test" -CertStoreLocation "Cert:\CurrentUser\My" -KeyAlgorithm RSA -KeyLength 2048 -HashAlgorithm SHA256
-          $certPassword = ConvertTo-SecureString -String "temporary-build-only" -Force -AsPlainText
-          $pfx = Join-Path $env:RUNNER_TEMP "drawingtablet-test.pfx"
-          Export-PfxCertificate -Cert $cert -FilePath $pfx -Password $certPassword | Out-Null
-          Export-Certificate -Cert $cert -FilePath dist/package/driver/DrawingTabletTest.cer | Out-Null
-          $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter signtool.exe | Where-Object { $_.FullName -match "\\x64\\signtool.exe$" } | Select-Object -First 1
-          if (-not $signtool) { throw "SignTool.exe was not found in the Windows SDK." }
-          & $signtool.FullName sign /fd SHA256 /f $pfx /p "temporary-build-only" (Join-Path (Resolve-Path dist/package/driver).Path "DrawingTabletDriver.cat")
-          if ($LASTEXITCODE -ne 0) { throw "Test-signing the driver catalog failed." }
-
       - name: Assemble installer payload
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist/package | Out-Null
           Copy-Item dist/DrawingTabletReceiver.exe dist/package/
-          $helper = Get-ChildItem windows/driver/device_creator -Recurse -Filter DeviceCreator.exe | Where-Object { $_.FullName -match 'Release' } | Select-Object -First 1
-          if (-not $helper) { throw "DeviceCreator.exe was not produced by MSBuild." }
-          Copy-Item $helper.FullName dist/package/DrawingTabletDevice.exe
           Copy-Item windows/installer/Start-DrawingTablet.bat dist/package/
           Copy-Item windows/installer/Stop-DrawingTablet.bat dist/package/
-          Copy-Item windows/installer/Prepare-TestDriver.ps1 dist/package/
-          Copy-Item windows/installer/Finish-DriverInstall.ps1 dist/package/
           Copy-Item windows/installer/Setup-USB.bat dist/package/
           Copy-Item windows/installer/Remove-USB.bat dist/package/
           Copy-Item windows/installer/Configure-Firewall.ps1 dist/package/
           Copy-Item windows/installer/Remove-Firewall.ps1 dist/package/
-          Copy-Item windows/installer/Uninstall-Driver.ps1 dist/package/
           $platformToolsZip = Join-Path $env:RUNNER_TEMP "platform-tools.zip"
           Invoke-WebRequest "https://dl.google.com/android/repository/platform-tools-latest-windows.zip" -OutFile $platformToolsZip
           Expand-Archive -Path $platformToolsZip -DestinationPath $env:RUNNER_TEMP -Force
           Copy-Item (Join-Path $env:RUNNER_TEMP "platform-tools") dist/package/platform-tools -Recurse -Force
           @'
-          Drawing Tablet - Windows virtual display
+          Drawing Tablet - SuperDisplay client
           
-          Install the driver and create a virtual display for your Android tablet.
-          Start Drawing Tablet launches the Windows receiver and streams monitor 2.
+          SuperDisplay supplies the Windows virtual monitor. Install and enable its Windows driver,
+          then start the Drawing Tablet receiver. The receiver captures that monitor and forwards
+          frames to the Android client while forwarding tablet touch/pen events back to Windows.
+          
           USB requires USB debugging and ADB reverse forwarding. Wi-Fi requires both devices on the same LAN.
-          
-          Note: this package is currently test/development quality. Driver installation requires a correctly signed package accepted by Windows.
+          No Drawing Tablet display driver or Windows test-signing mode is required.
           '@ | Set-Content -Encoding UTF8 dist/package/README.txt
 
       - name: Compile setup EXE
