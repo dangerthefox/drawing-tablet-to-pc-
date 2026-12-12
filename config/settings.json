@@ -1,0 +1,18 @@
+{
+  "receiver": {"host": "0.0.0.0", "port": 8765},
+  "tablet": {
+    "model": "SM-T580",
+    "android_version": "8.1.0",
+    "api_level": 27,
+    "width": 1200,
+    "height": 1920,
+    "density_dpi": 240
+  },
+  "input": {
+    "backend": "mouse",
+    "display_index": 0,
+    "invert_x": false,
+    "invert_y": false
+  },
+  "transport": {"usb": true, "wifi": true}
+}
