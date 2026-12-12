@@ -47,6 +47,15 @@ jobs:
           Copy-Item $cat.FullName dist/package/driver/DrawingTabletDriver.cat
           Copy-Item windows/driver/DrawingTabletDriver.inf dist/package/driver/
           Copy-Item windows/driver/install-driver.ps1 dist/package/driver/
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=Drawing Tablet Development Test" -CertStoreLocation "Cert:\CurrentUser\My" -KeyAlgorithm RSA -KeyLength 2048 -HashAlgorithm SHA256
+          $pwd = ConvertTo-SecureString -String "temporary-build-only" -Force -AsPlainText
+          $pfx = Join-Path $env:RUNNER_TEMP "drawingtablet-test.pfx"
+          Export-PfxCertificate -Cert $cert -FilePath $pfx -Password $pwd | Out-Null
+          Export-Certificate -Cert $cert -FilePath dist/package/driver/DrawingTabletTest.cer | Out-Null
+          $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter signtool.exe | Where-Object { $_.FullName -match "\\x64\\signtool.exe$" } | Select-Object -First 1
+          if (-not $signtool) { throw "SignTool.exe was not found in the Windows SDK." }
+          & $signtool.FullName sign /fd SHA256 /f $pfx /p "temporary-build-only" (Join-Path (Split-Path $cat.FullName) "DrawingTabletDriver.cat")
+          if ($LASTEXITCODE -ne 0) { throw "Test-signing the driver catalog failed." }
 
       - name: Assemble installer payload
         shell: pwsh
@@ -58,6 +67,8 @@ jobs:
           Copy-Item $helper.FullName dist/package/DrawingTabletDevice.exe
           Copy-Item windows/installer/Start-DrawingTablet.bat dist/package/
           Copy-Item windows/installer/Stop-DrawingTablet.bat dist/package/
+          Copy-Item windows/installer/Prepare-TestDriver.ps1 dist/package/
+          Copy-Item windows/installer/Finish-DriverInstall.ps1 dist/package/
           @'
           Drawing Tablet - Windows virtual display
           
