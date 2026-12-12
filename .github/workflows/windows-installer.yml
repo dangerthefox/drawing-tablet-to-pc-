@@ -1,0 +1,84 @@
+name: Build Drawing Tablet Windows Installer
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-installer:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r windows/requirements.txt pyinstaller
+
+      - name: Build receiver EXE
+        run: |
+          pyinstaller --noconfirm --clean --onefile --console --name DrawingTabletReceiver --paths windows windows/receiver.py
+
+      - name: Build native device creator
+        run: |
+          msbuild windows/driver/device_creator/DeviceCreator.sln /m /p:Configuration=Release /p:Platform=x64
+
+      - name: Build IddCx driver package
+        shell: pwsh
+        run: |
+          msbuild windows/driver/DrawingTabletDriver.sln /m /p:Configuration=Release /p:Platform=x64 /p:SignMode=Off
+          $dll = Get-ChildItem windows/driver -Recurse -Filter DrawingTabletDriver.dll | Where-Object { $_.FullName -match 'Release' } | Select-Object -First 1
+          if (-not $dll) { throw "Driver DLL was not produced by MSBuild." }
+          $cat = Get-ChildItem windows/driver -Recurse -Filter DrawingTabletDriver.cat | Where-Object { $_.FullName -match 'Release' } | Select-Object -First 1
+          if (-not $cat) { throw "Driver catalog was not produced by MSBuild." }
+          New-Item -ItemType Directory -Force -Path dist/package/driver | Out-Null
+          Copy-Item $dll.FullName dist/package/driver/DrawingTabletDriver.dll
+          Copy-Item $cat.FullName dist/package/driver/DrawingTabletDriver.cat
+          Copy-Item windows/driver/DrawingTabletDriver.inf dist/package/driver/
+          Copy-Item windows/driver/install-driver.ps1 dist/package/driver/
+
+      - name: Assemble installer payload
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/package | Out-Null
+          Copy-Item dist/DrawingTabletReceiver.exe dist/package/
+          $helper = Get-ChildItem windows/driver/device_creator -Recurse -Filter DeviceCreator.exe | Where-Object { $_.FullName -match 'Release' } | Select-Object -First 1
+          if (-not $helper) { throw "DeviceCreator.exe was not produced by MSBuild." }
+          Copy-Item $helper.FullName dist/package/DrawingTabletDevice.exe
+          Copy-Item windows/installer/Start-DrawingTablet.bat dist/package/
+          Copy-Item windows/installer/Stop-DrawingTablet.bat dist/package/
+          @'
+          Drawing Tablet - Windows virtual display
+          
+          Install the driver and create a virtual display for your Android tablet.
+          Start Drawing Tablet launches the Windows receiver and streams monitor 2.
+          USB requires USB debugging and ADB reverse forwarding. Wi-Fi requires both devices on the same LAN.
+          
+          Note: this package is currently test/development quality. Driver installation requires a correctly signed package accepted by Windows.
+          '@ | Set-Content -Encoding UTF8 dist/package/README.txt
+
+      - name: Compile setup EXE
+        shell: pwsh
+        run: |
+          $iscc = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+          if (-not $iscc) { throw "Inno Setup compiler (ISCC.exe) not found on runner." }
+          & $iscc.Source windows/installer/DrawingTablet.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DrawingTablet-Setup
+          path: dist/DrawingTablet-Setup.exe
+          if-no-files-found: error
