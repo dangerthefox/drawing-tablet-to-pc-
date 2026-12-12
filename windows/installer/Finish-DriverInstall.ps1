@@ -3,7 +3,6 @@ $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
 $inf = Join-Path $root "driver\DrawingTabletDriver.inf"
 $helper = Join-Path $root "DrawingTabletDevice.exe"
-$receiver = Join-Path $root "DrawingTabletReceiver.exe"
 
 try {
     & pnputil.exe /add-driver $inf /install
@@ -11,9 +10,8 @@ try {
 
     Start-Process -FilePath $helper -ArgumentList "--background" -WindowStyle Hidden
     Start-Sleep -Seconds 3
-    Start-Process -FilePath $receiver -ArgumentList "--monitor 2 --input-monitor 2 --fps 30 --quality 70" -WindowStyle Hidden
 
-    Write-Host "Drawing Tablet virtual display is installed and running."
+    Write-Host "Drawing Tablet virtual display driver is installed. Start the receiver from the Start Menu shortcut."
 } catch {
     Add-Type -AssemblyName PresentationFramework
     [System.Windows.MessageBox]::Show($_.Exception.Message, "Drawing Tablet setup failed") | Out-Null
