@@ -8,7 +8,7 @@ This folder contains the Windows Indirect Display Driver (IddCx) foundation and 
 - A SwDeviceCreate helper that creates the software device instance expected by the INF.
 - An elevated PowerShell staging script that installs the driver package with PnPUtil and launches the device helper.
 
-The helper intentionally remains running while the virtual monitor is present. Press Enter in its console window to remove the software device.
+The helper intentionally remains running while the virtual monitor is present. Press Enter in its console window to remove the software device. The install script then starts the existing receiver with --monitor 2, so the Android display client receives the virtual monitor through the same length-prefixed JPEG stream used by the current app. If Windows assigns a different MSS monitor index, adjust that argument.
 
 ## Build requirements
 
@@ -28,7 +28,7 @@ Copy the generated DrawingTabletDriver.dll, the INF, and the generated catalog i
 
 ## Not finished yet
 
-This is not yet a finished SuperDisplay-equivalent driver or signed installer. The IddCx sample's swap-chain callback still needs a production frame transport implementation. The existing windows/display_server.py mirrors a physical monitor; it does not consume frames from the virtual display. Driver package signing and installation have not yet been tested on the target PC.
+This is not yet a finished SuperDisplay-equivalent driver or signed installer. The IddCx sample's swap-chain callback still does not forward its swap-chain buffers directly. This milestone uses Windows desktop capture (MSS) against the virtual monitor after Windows enumerates it, then sends JPEG frames to the Android client. A direct GPU-surface-to-encoder path remains future optimization. Driver package signing and installation have not yet been tested on the target PC.
 
 Windows requires a properly catalog-signed driver package. A production release needs an appropriate Microsoft signing process. Do not turn off Windows driver-signature enforcement to install an unsigned release.
 
