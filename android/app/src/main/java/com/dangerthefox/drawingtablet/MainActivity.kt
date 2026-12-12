@@ -91,7 +91,7 @@ class MainActivity : Activity() {
 
         val surface = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         screenImage = ImageView(this).apply {
-            scaleType = ImageView.ScaleType.FIT_CENTER
+            scaleType = ImageView.ScaleType.FIT_XY
             visibility = View.GONE
             setBackgroundColor(Color.BLACK)
         }
