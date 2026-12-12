@@ -1,0 +1,68 @@
+name: Build Windows Receiver EXE
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r windows/requirements.txt pyinstaller
+
+      - name: Build standalone EXE
+        run: |
+          pyinstaller --noconfirm --clean --onefile --console --name DrawingTabletReceiver --paths windows windows/receiver.py
+
+      - name: Package USB helper
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/package | Out-Null
+          Copy-Item dist/DrawingTabletReceiver.exe dist/package/
+          Copy-Item windows/usb_transport.py dist/package/
+          @'
+          @echo off
+          title Drawing Tablet USB Setup
+          python usb_transport.py
+          pause
+          '@ | Set-Content -Encoding ASCII dist/package/Setup-USB.bat
+          @'
+          @echo off
+          title Drawing Tablet Receiver
+          DrawingTabletReceiver.exe
+          pause
+          '@ | Set-Content -Encoding ASCII dist/package/Start-Receiver.bat
+          @'
+          Drawing Tablet to PC - Windows Receiver
+
+          1. Start-Receiver.bat launches the receiver.
+          2. Allow it through Windows Firewall when prompted.
+          3. For USB, connect the tablet with USB debugging enabled and run Setup-USB.bat.
+          4. For Wi-Fi, connect both devices to the same network and enter this PC's IPv4 address in the Android app.
+
+          The receiver listens on TCP port 8765.
+          This prototype maps touch to mouse input. It is not a native pressure-sensitive pen driver.
+          '@ | Set-Content -Encoding UTF8 dist/package/README.txt
+          Compress-Archive -Path dist/package/* -DestinationPath dist/DrawingTablet-Windows.zip -Force
+
+      - name: Upload Windows EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: DrawingTablet-Windows
+          path: |
+            dist/DrawingTabletReceiver.exe
+            dist/DrawingTablet-Windows.zip
+          if-no-files-found: error
