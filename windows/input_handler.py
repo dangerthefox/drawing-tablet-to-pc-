@@ -10,6 +10,7 @@ from ctypes import wintypes
 
 import mss
 import pyautogui
+from monitor_target import resolve_monitor
 
 PT_PEN = 3
 POINTER_FEEDBACK_NONE = 2
@@ -69,8 +70,8 @@ class POINTER_TYPE_INFO(ctypes.Union):
 
 
 class InputHandler:
-    def __init__(self, monitor_index=2):
-        self.monitor_index = max(1, int(monitor_index))
+    def __init__(self, monitor_index="superdisplay"):
+        self.monitor_index = str(monitor_index)
         self.is_down = False
         self.last_x = None
         self.last_y = None
@@ -80,11 +81,7 @@ class InputHandler:
         self.virtual_top = user32.GetSystemMetrics(77)   # SM_YVIRTUALSCREEN
 
         with mss.mss() as capture:
-            monitors = capture.monitors
-            index = min(self.monitor_index, len(monitors) - 1)
-            self.monitor = monitors[index]
-            if index < 1:
-                self.monitor = monitors[1]
+            self.monitor = resolve_monitor(capture, self.monitor_index)
 
         pyautogui.FAILSAFE = False
         pyautogui.PAUSE = 0
@@ -106,7 +103,7 @@ class InputHandler:
         if not self.pen_available:
             print("[INPUT] Synthetic pen injection unavailable; using mouse fallback.")
         else:
-            print(f"[INPUT] Synthetic pen input mapped to monitor {self.monitor_index}.")
+            print(f"[INPUT] Synthetic pen input mapped to {self.monitor_index}.")
 
     def _map_position(self, event):
         x = max(0.0, min(1.0, float(event.get("x", 0.0))))
