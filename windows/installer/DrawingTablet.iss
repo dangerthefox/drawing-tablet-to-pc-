@@ -30,19 +30,38 @@ Name: "{autoprograms}\Drawing Tablet\Start Drawing Tablet"; Filename: "{app}\Sta
 Name: "{autoprograms}\Drawing Tablet\Stop Virtual Display"; Filename: "{app}\Stop-DrawingTablet.bat"; WorkingDir: "{app}"
 Name: "{autodesktop}\Drawing Tablet"; Filename: "{app}\Start-DrawingTablet.bat"; WorkingDir: "{app}"
 
-[Run]
-Filename: "{sys}\pnputil.exe"; Parameters: "/add-driver ""{app}\driver\DrawingTabletDriver.inf"" /install"; StatusMsg: "Installing the virtual display driver..."; Flags: runhidden waituntilterminated; Check: DriverPackagePresent
-Filename: "{app}\DrawingTabletDevice.exe"; Parameters: "--background"; StatusMsg: "Starting the virtual display..."; Flags: runhidden nowait
-Filename: "{app}\Start-DrawingTablet.bat"; Description: "Launch Drawing Tablet now"; Flags: postinstall nowait skipifsilent
-
-[UninstallRun]
-Filename: "{app}\DrawingTabletDevice.exe"; Parameters: "--stop"; Flags: runhidden waituntilterminated
-Filename: "{sys}\pnputil.exe"; Parameters: "/delete-driver DrawingTabletDriver.inf /uninstall /force"; Flags: runhidden waituntilterminated; RunOnceId: "RemoveDrawingTabletDriver"
-
 [Code]
-function DriverPackagePresent(): Boolean;
+var
+  TestModePage: TInputOptionWizardPage;
+
+procedure InitializeWizard;
 begin
-  Result := FileExists(ExpandConstant('{app}\driver\DrawingTabletDriver.inf')) and
-            FileExists(ExpandConstant('{app}\driver\DrawingTabletDriver.cat')) and
-            FileExists(ExpandConstant('{app}\driver\DrawingTabletDriver.dll'));
+  TestModePage := CreateInputOptionPage(wpSelectTasks,
+    'Virtual display driver', 'Choose driver installation mode',
+    'The driver is test-signed for development. Production Windows driver signing is not configured.',
+    False, False);
+  TestModePage.Add('Enable Windows test-signing mode and install the virtual display driver (requires Secure Boot to be off and a Windows restart).');
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  ResultCode: Integer;
+  ScriptPath: String;
+begin
+  if (CurStep = ssPostInstall) and TestModePage.Values[0] then
+  begin
+    ScriptPath := ExpandConstant('{app}\Prepare-TestDriver.ps1');
+    if not Exec('powershell.exe',
+      '-NoProfile -ExecutionPolicy Bypass -File "' + ScriptPath + '"',
+      ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+      RaiseException('Could not launch the driver preparation script.');
+    if ResultCode <> 0 then
+      RaiseException('Driver preparation failed. See the setup log for details.');
+    MsgBox('Windows test-signing has been enabled. Restart Windows to finish installing the virtual display driver. This development mode reduces driver-signature security. Secure Boot must remain disabled while test-signing is enabled.', mbInformation, MB_OK);
+  end;
 end;
