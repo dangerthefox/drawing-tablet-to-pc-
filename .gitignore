@@ -1,0 +1,14 @@
+**/build/
+.gradle/
+local.properties
+.idea/
+*.iml
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.apk
+*.aab
+*.log
+.DS_Store
+Thumbs.db
