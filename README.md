@@ -1,61 +1,71 @@
 # Drawing Tablet to PC
 
-Turn an Android tablet into a PC display and touch-input surface.
+Turn an Android tablet into a Windows extended display with drawing input.
 
 ## Target device
+
 - Samsung Galaxy Tab A 10.1 (2016), SM-T580
 - Android 8.1.0 / API 27
 - 1200 × 1920 display
 
-## Current features
-- Android touch streaming to Windows over USB (ADB reverse) or Wi-Fi.
-- Windows mouse-input backend for drawing apps.
-- PC monitor streaming to the tablet over USB or Wi-Fi.
-- Android app modes: **DRAW** and **PC SCREEN**.
+## Current implementation
 
-## Important current-stage limitation
-The PC SCREEN mode currently mirrors an existing Windows monitor using JPEG frames. It does not yet create a new extended Windows display. The next major milestone is a Windows Indirect Display Driver (IddCx) so Windows can treat the tablet as a separate monitor and allow windows to be dragged onto it.
+- Android app with DRAW and PC SCREEN modes.
+- USB transport through bundled Android Debug Bridge (ADB) reverse forwarding.
+- Wi-Fi transport over the local network.
+- Windows IddCx indirect display driver foundation; it enumerates one portrait virtual monitor with 1200 × 1920 preferred mode.
+- Windows receiver streams the virtual monitor to Android over TCP using length-prefixed JPEG frames.
+- Windows receiver injects synthetic Windows pen pointer events when supported, with mouse fallback.
+- Installer build workflow packages the receiver, device helper, driver package, ADB platform-tools, firewall rules, and setup shortcuts.
 
-The SM-T580 does not have an active S Pen digitizer. Finger or capacitive stylus input cannot provide genuine pen pressure or hover. The app forwards Android-reported touch pressure, but it is not equivalent to real active-pen pressure.
+## Important hardware limitation
 
-## Windows setup
-1. Install Python 3.10 or newer.
-2. In `windows/`, run `py -m pip install -r requirements.txt`.
-3. Start both services with `py receiver.py`.
+The SM-T580 does not contain an active S Pen digitizer. The app can forward Android touch pressure values and Windows can receive synthetic pen events, but finger/capacitive-stylus pressure is not genuine active-pen pressure. Tilt, hover, and real pen buttons are not available from this tablet.
+
+## Windows driver signing
+
+The installer workflow creates a development test-signed driver package. Windows test-signing mode is optional in the installer and requires Secure Boot to be disabled and a restart. This is not suitable for public distribution. A production installer requires Microsoft-approved driver signing (attestation or WHQL) and a production certificate/account.
+
+Do not enable test-signing unless you understand the security implications. The installer does not disable Secure Boot automatically and does not change test-signing mode during uninstall.
+
+## Build the Windows setup EXE
+
+1. Open the repository's Actions tab.
+2. Select Build Drawing Tablet Windows Installer.
+3. Choose Run workflow.
+4. Download the DrawingTablet-Setup artifact after the workflow succeeds.
+
+The build uses GitHub's Windows runner with the Windows Driver Kit. It builds the IddCx driver, the native software-device helper, the Python receiver EXE, signs the driver catalog with a temporary development certificate, and compiles the Inno Setup installer.
+
+## Install and connect
+
+1. Run DrawingTablet-Setup.exe as Administrator.
+2. If you only want to install the app files, leave the test-driver option unchecked.
+3. To enable the virtual monitor for development testing, select the test-signing option. This requires Secure Boot to be off and a Windows restart. After restart, the driver install finishes automatically at sign-in.
+4. Start the receiver from the Drawing Tablet shortcut.
+5. For USB, connect the tablet, enable USB debugging, authorize the PC, and run Setup USB from the Start Menu. In the Android app choose USB (ADB).
+6. For Wi-Fi, put both devices on the same private network, start the receiver, enter the PC's IPv4 address in the app, and choose Wi-Fi.
 
 Ports:
-- TCP **8765** — touch input from tablet to PC.
-- TCP **8766** — PC screen stream to tablet.
+- TCP 8765 — tablet touch/pen input.
+- TCP 8766 — Windows virtual display stream.
 
-Allow the receiver through Windows Firewall when prompted.
+The installer adds inbound Windows Firewall rules for these ports on Private networks only.
 
-## USB setup
-With USB debugging enabled and the tablet connected, run this from the project root:
+## Android app build
 
-`py windows/usb_transport.py`
+The Android app source is in android/app. It targets API 27 and supports Android 6.0+ (minimum API 23). APK builds should be performed through GitHub Actions, not on the tablet.
 
-This forwards both ports through ADB:
-- tablet localhost:8765 → PC localhost:8765
-- tablet localhost:8766 → PC localhost:8766
+## Current development status
 
-Choose **USB (ADB)** in the Android app.
+This is a working-source integration, not yet a verified release. The driver and installer must still pass a real Windows build/install test on the target PC. Monitor enumeration, pen injection, USB ADB authorization, Wi-Fi firewall behavior, and uninstall cleanup all need hardware validation. The virtual monitor uses desktop capture through MSS for transport; direct GPU-surface encoding inside the driver remains a performance optimization.
 
-## Wi-Fi setup
-Put the tablet and PC on the same network. Find the PC IPv4 address with `ipconfig`, enter it in the Android app, and choose **Wi-Fi**.
+## Project layout
 
-## Android build
-The Android app uses Kotlin and Gradle. It targets API 27 and supports Android 6.0+ (minimum API 23). Build the APK using the repository's Android build workflow when available, or a compatible Android Gradle environment.
-
-## Windows EXE
-The **Build Windows Receiver EXE** workflow creates the standalone receiver. Open the repository's Actions tab, select that workflow, choose **Run workflow**, and download the **DrawingTablet-Windows** artifact after it completes. The EXE starts both the touch receiver and screen streamer.
-
-## Roadmap
-- [x] Android touch streaming foundation
-- [x] USB ADB and Wi-Fi transport foundation
-- [x] Windows TCP receiver and mouse-input prototype
-- [x] PC screen mirroring to Android
-- [ ] Actual extended monitor using a Windows IddCx virtual display driver
-- [ ] Hardware-accelerated H.264/HEVC streaming
-- [ ] Drawing-area calibration and multi-monitor mapping
-- [ ] Native virtual pen/tablet driver (pressure depends on input hardware)
-- [ ] Latency diagnostics and adaptive quality
+- android/app — Android companion application.
+- windows/receiver.py — touch receiver and display streamer.
+- windows/display_server.py — virtual monitor capture and JPEG transport.
+- windows/input_handler.py — synthetic pen input and mouse fallback.
+- windows/driver — IddCx driver and software-device helper.
+- windows/installer — Inno Setup installer and setup scripts.
+- .github/workflows/windows-installer.yml — Windows driver + installer build.
