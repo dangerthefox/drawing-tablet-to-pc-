@@ -1,26 +1,23 @@
-"""Low-latency JPEG screen streamer for the Android companion app.
-
-This captures an existing Windows monitor. A real extended display is supplied
-by the future Indirect Display Driver; this module is the transport/capture layer.
-"""
+"""Low-latency JPEG streamer for a Windows display supplied by SuperDisplay."""
 import argparse
 import socket
 import struct
 import threading
 import time
+from io import BytesIO
 
 import mss
 from PIL import Image
-from io import BytesIO
+from monitor_target import resolve_monitor
 
 
 class DisplayStreamServer:
-    def __init__(self, host="0.0.0.0", port=8766, fps=30, quality=70, monitor=1):
+    def __init__(self, host="0.0.0.0", port=8766, fps=30, quality=70, monitor="superdisplay"):
         self.host = host
         self.port = port
         self.frame_interval = 1.0 / max(1, min(int(fps), 60))
         self.quality = max(30, min(int(quality), 95))
-        self.monitor = max(1, int(monitor))
+        self.monitor = str(monitor)
         self._stop = threading.Event()
         self._server = None
 
@@ -46,15 +43,13 @@ class DisplayStreamServer:
                         self._stream_client(client)
                     except (ConnectionError, OSError, BrokenPipeError):
                         pass
+                    except RuntimeError as error:
+                        print(f"[DISPLAY] {error}")
                 print("[DISPLAY] Tablet display disconnected")
 
     def _stream_client(self, client):
         with mss.mss() as capture:
-            monitors = capture.monitors
-            index = min(self.monitor, len(monitors) - 1)
-            if index < 1:
-                index = 1
-            monitor = monitors[index]
+            monitor = resolve_monitor(capture, self.monitor)
             while not self._stop.is_set():
                 started = time.perf_counter()
                 shot = capture.grab(monitor)
@@ -77,12 +72,12 @@ class DisplayStreamServer:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Stream a Windows monitor to the tablet")
+    parser = argparse.ArgumentParser(description="Stream the SuperDisplay monitor to Android")
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=8766)
     parser.add_argument("--fps", type=int, default=30)
     parser.add_argument("--quality", type=int, default=70)
-    parser.add_argument("--monitor", type=int, default=1, help="mss monitor index (1 is primary)")
+    parser.add_argument("--monitor", default="superdisplay", help="'superdisplay', 'primary', or an MSS monitor index")
     args = parser.parse_args()
     server = DisplayStreamServer(args.host, args.port, args.fps, args.quality, args.monitor)
     try:
