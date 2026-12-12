@@ -16,6 +16,7 @@ DriverVer=12/11/2026,1.0.0.0
 %ManufacturerName%=Standard,NT$ARCH$.10.0...22000
 
 [Standard.NT$ARCH$.10.0...22000]
+%DeviceName%=MyDevice_Install, Root\DrawingTabletDriver
 %DeviceName%=MyDevice_Install, DrawingTabletDriver
 
 [SourceDisksFiles]
