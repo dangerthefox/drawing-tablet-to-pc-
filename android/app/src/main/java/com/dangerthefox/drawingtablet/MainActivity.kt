@@ -14,7 +14,7 @@ import android.widget.TextView
 
 class MainActivity : Activity() {
     private lateinit var network: NetworkClient
-    private lateinit var display: DisplayClient
+    private lateinit var displayClient: DisplayClient
     private lateinit var status: TextView
     private lateinit var drawingArea: TouchCapture
     private lateinit var screenImage: ImageView
@@ -25,7 +25,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         network = NetworkClient()
-        display = DisplayClient()
+        displayClient = DisplayClient()
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -83,7 +83,7 @@ class MainActivity : Activity() {
             text = "STOP"
             setOnClickListener {
                 network.disconnect()
-                display.disconnect()
+                displayClient.disconnect()
                 status.text = "Disconnected"
             }
         }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -126,7 +126,7 @@ class MainActivity : Activity() {
                 status.text = if (success) "Touch connected — $detail" else "Touch connection failed — $detail"
             }
         }
-        display.connect(host, 8766, onFrame = { bitmap: Bitmap ->
+        displayClient.connect(host, 8766, onFrame = { bitmap: Bitmap ->
             runOnUiThread { screenImage.setImageBitmap(bitmap) }
         }, onStatus = { message ->
             runOnUiThread { status.text = message }
@@ -134,7 +134,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        display.disconnect()
+        displayClient.disconnect()
         network.disconnect()
         super.onDestroy()
     }
