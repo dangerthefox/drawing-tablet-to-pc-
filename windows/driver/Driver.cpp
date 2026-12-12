@@ -555,18 +555,12 @@ void IndirectDeviceContext::FinishInit(UINT ConnectorIndex)
     MonitorInfo.MonitorType = DISPLAYCONFIG_OUTPUT_TECHNOLOGY_HDMI;
     MonitorInfo.ConnectorIndex = ConnectorIndex;
 
+    // This is a configurable virtual monitor, not a physical display with a fixed EDID.
+    // Report no EDID so Windows queries the tablet-native modes below.
     MonitorInfo.MonitorDescription.Size = sizeof(MonitorInfo.MonitorDescription);
     MonitorInfo.MonitorDescription.Type = IDDCX_MONITOR_DESCRIPTION_TYPE_EDID;
-    if (ConnectorIndex >= ARRAYSIZE(s_SampleMonitors))
-    {
-        MonitorInfo.MonitorDescription.DataSize = 0;
-        MonitorInfo.MonitorDescription.pData = nullptr;
-    }
-    else
-    {
-        MonitorInfo.MonitorDescription.DataSize = IndirectSampleMonitor::szEdidBlock;
-        MonitorInfo.MonitorDescription.pData = const_cast<BYTE*>(s_SampleMonitors[ConnectorIndex].pEdidBlock);
-    }
+    MonitorInfo.MonitorDescription.DataSize = 0;
+    MonitorInfo.MonitorDescription.pData = nullptr;
 
     // ==============================
     // TODO: The monitor's container ID should be distinct from "this" device's container ID if the monitor is not
