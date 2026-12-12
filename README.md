@@ -54,7 +54,7 @@ The installer adds inbound Windows Firewall rules for these ports on Private net
 
 ## Android app build
 
-The Android app source is in android/app. It targets API 27 and supports Android 6.0+ (minimum API 23). APK builds should be performed through GitHub Actions, not on the tablet.
+The Android app source is in android/app. It targets API 27 and supports Android 6.0+ (minimum API 23). To build the APK, open Actions, select Android Debug APK, run the workflow, and download the drawing-tablet-debug-apk artifact. APK builds should be performed through GitHub Actions, not on the tablet.
 
 ## Current development status
 
