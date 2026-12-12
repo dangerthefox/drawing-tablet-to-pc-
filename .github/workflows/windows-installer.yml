@@ -69,6 +69,14 @@ jobs:
           Copy-Item windows/installer/Stop-DrawingTablet.bat dist/package/
           Copy-Item windows/installer/Prepare-TestDriver.ps1 dist/package/
           Copy-Item windows/installer/Finish-DriverInstall.ps1 dist/package/
+          Copy-Item windows/installer/Setup-USB.bat dist/package/
+          Copy-Item windows/installer/Remove-USB.bat dist/package/
+          Copy-Item windows/installer/Configure-Firewall.ps1 dist/package/
+          Copy-Item windows/installer/Remove-Firewall.ps1 dist/package/
+          $platformToolsZip = Join-Path $env:RUNNER_TEMP "platform-tools.zip"
+          Invoke-WebRequest "https://dl.google.com/android/repository/platform-tools-latest-windows.zip" -OutFile $platformToolsZip
+          Expand-Archive -Path $platformToolsZip -DestinationPath $env:RUNNER_TEMP -Force
+          Copy-Item (Join-Path $env:RUNNER_TEMP "platform-tools") dist/package/platform-tools -Recurse -Force
           @'
           Drawing Tablet - Windows virtual display
           
@@ -83,6 +91,10 @@ jobs:
         shell: pwsh
         run: |
           $iscc = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+          if (-not $iscc) {
+            $candidate = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+            if (Test-Path $candidate) { $iscc = Get-Item $candidate }
+          }
           if (-not $iscc) { throw "Inno Setup compiler (ISCC.exe) not found on runner." }
           & $iscc.Source windows/installer/DrawingTablet.iss
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
