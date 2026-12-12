@@ -49,8 +49,8 @@ static const struct IndirectSampleMonitor s_SampleMonitors[] =
             0x9B,0xFA,0xFA,0x40,0x01,0x0A,0x20,0x20,0x20,0x20,0x20,0x20,0x00,0x2C
         },
         {
-            { 2560, 1440, 144 },
-            { 1920, 1080,  60 },
+            { 1200, 1920,  60 },
+            { 1920, 1200,  60 },
             { 1024,  768,  60 },
         },
         0
