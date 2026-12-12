@@ -1,63 +1,61 @@
 # Drawing Tablet to PC
 
-Turn an Android tablet into a touch drawing surface for a Windows PC.
+Turn an Android tablet into a PC display and touch-input surface.
 
 ## Target device
 - Samsung Galaxy Tab A 10.1 (2016), SM-T580
 - Android 8.1.0 / API 27
 - 1200 × 1920 display
 
-## Transports
-- USB through ADB reverse TCP forwarding
-- Wi-Fi through direct TCP on the local network
+## Current features
+- Android touch streaming to Windows over USB (ADB reverse) or Wi-Fi.
+- Windows mouse-input backend for drawing apps.
+- PC monitor streaming to the tablet over USB or Wi-Fi.
+- Android app modes: **DRAW** and **PC SCREEN**.
 
-## Prototype status
-The first prototype streams normalized touch coordinates and Android-reported pressure values to a Windows receiver. The initial Windows backend maps touch to mouse input for testing in Paint or Krita.
+## Important current-stage limitation
+The PC SCREEN mode currently mirrors an existing Windows monitor using JPEG frames. It does not yet create a new extended Windows display. The next major milestone is a Windows Indirect Display Driver (IddCx) so Windows can treat the tablet as a separate monitor and allow windows to be dragged onto it.
 
-**Hardware limitation:** the SM-T580 does not have an active S Pen digitizer. Finger or capacitive stylus input cannot provide genuine pen pressure or hover. Native pressure-sensitive tablet support will require a future Windows virtual tablet driver and compatible input hardware.
+The SM-T580 does not have an active S Pen digitizer. Finger or capacitive stylus input cannot provide genuine pen pressure or hover. The app forwards Android-reported touch pressure, but it is not equivalent to real active-pen pressure.
 
 ## Windows setup
 1. Install Python 3.10 or newer.
 2. In `windows/`, run `py -m pip install -r requirements.txt`.
-3. Start the receiver with `py receiver.py`.
+3. Start both services with `py receiver.py`.
 
-The receiver listens on TCP port 8765. Allow Python through Windows Firewall when prompted.
+Ports:
+- TCP **8765** — touch input from tablet to PC.
+- TCP **8766** — PC screen stream to tablet.
+
+Allow the receiver through Windows Firewall when prompted.
 
 ## USB setup
 With USB debugging enabled and the tablet connected, run this from the project root:
 
-`adb reverse tcp:8765 tcp:8765`
+`py windows/usb_transport.py`
 
-Choose USB (ADB) in the Android app and connect.
+This forwards both ports through ADB:
+- tablet localhost:8765 → PC localhost:8765
+- tablet localhost:8766 → PC localhost:8766
+
+Choose **USB (ADB)** in the Android app.
 
 ## Wi-Fi setup
-Put the tablet and PC on the same network. Find the PC IPv4 address with `ipconfig`, enter it in the Android app, choose Wi-Fi, and connect.
+Put the tablet and PC on the same network. Find the PC IPv4 address with `ipconfig`, enter it in the Android app, and choose **Wi-Fi**.
 
 ## Android build
-The Android app uses Kotlin and Gradle. It targets API 27 and supports Android 6.0+ (minimum API 23). Open the project in Android Studio or build with a compatible JDK/Gradle environment.
+The Android app uses Kotlin and Gradle. It targets API 27 and supports Android 6.0+ (minimum API 23). Build the APK using the repository's Android build workflow when available, or a compatible Android Gradle environment.
 
-See [docs/PROTOCOL.md](docs/PROTOCOL.md) for the newline-delimited JSON TCP protocol.
+## Windows EXE
+The **Build Windows Receiver EXE** workflow creates the standalone receiver. Open the repository's Actions tab, select that workflow, choose **Run workflow**, and download the **DrawingTablet-Windows** artifact after it completes. The EXE starts both the touch receiver and screen streamer.
 
 ## Roadmap
 - [x] Android touch streaming foundation
 - [x] USB ADB and Wi-Fi transport foundation
 - [x] Windows TCP receiver and mouse-input prototype
+- [x] PC screen mirroring to Android
+- [ ] Actual extended monitor using a Windows IddCx virtual display driver
+- [ ] Hardware-accelerated H.264/HEVC streaming
 - [ ] Drawing-area calibration and multi-monitor mapping
-- [ ] Reconnection and latency diagnostics
-- [ ] Native Windows virtual tablet driver
-- [ ] GitHub Actions APK build
-
-
-## Download the Windows EXE
-
-The standalone Windows receiver is built by the **Build Windows Receiver EXE** workflow.
-
-1. Open the repository's **Actions** tab.
-2. Select **Build Windows Receiver EXE**.
-3. Choose **Run workflow** and run it on the default branch.
-4. When it finishes, open the run and download the **DrawingTablet-Windows** artifact.
-5. Extract the ZIP. Run `Start-Receiver.bat` or `DrawingTabletReceiver.exe`.
-
-For USB, connect the tablet with USB debugging enabled and run `Setup-USB.bat` from the extracted package. This helper requires Android platform-tools (`adb`) installed and available on PATH. For Wi-Fi, put both devices on the same network and enter the PC's IPv4 address in the Android app.
-
-The workflow is manual-only; adding or editing source files will not automatically start a Windows build.
+- [ ] Native virtual pen/tablet driver (pressure depends on input hardware)
+- [ ] Latency diagnostics and adaptive quality
