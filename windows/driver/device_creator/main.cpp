@@ -6,6 +6,8 @@
 #pragma comment(lib, "Swdevice.lib")
 
 namespace {
+constexpr wchar_t kStopEvent[] = L"Global\\DrawingTabletDeviceStop";
+
 struct CreateState {
     HANDLE eventHandle = nullptr;
     HRESULT result = E_PENDING;
@@ -28,10 +30,25 @@ bool IsAdministrator() {
     CloseHandle(token);
     return ok && info.TokenIsElevated;
 }
+
+int StopExistingDeviceHost() {
+    HANDLE stop = OpenEventW(EVENT_MODIFY_STATE, FALSE, kStopEvent);
+    if (!stop) {
+        std::wcout << L"No active Drawing Tablet virtual display host was found.\n";
+        return 0;
+    }
+    SetEvent(stop);
+    CloseHandle(stop);
+    std::wcout << L"Stop signal sent.\n";
+    return 0;
+}
 }
 
-int wmain() {
-    std::wcout << L"Drawing Tablet virtual display device helper\n";
+int wmain(int argc, wchar_t** argv) {
+    if (argc > 1 && std::wstring(argv[1]) == L"--stop")
+        return StopExistingDeviceHost();
+
+    const bool background = argc > 1 && std::wstring(argv[1]) == L"--background";
     if (!IsAdministrator()) {
         std::wcerr << L"Run this program as Administrator.\n";
         return 1;
@@ -44,7 +61,7 @@ int wmain() {
         return 2;
     }
 
-    // This ID must match the model entry in DrawingTabletDriver.inf.
+    // The INF has a matching model entry for this hardware ID.
     static constexpr wchar_t hardwareIds[] = L"DrawingTabletDriver\0";
     SW_DEVICE_CREATE_INFO info{};
     info.cbSize = sizeof(info);
@@ -66,14 +83,12 @@ int wmain() {
         return 3;
     }
 
-    std::wcout << L"Waiting for Plug and Play enumeration...\n";
     if (WaitForSingleObject(state.eventHandle, 15000) != WAIT_OBJECT_0) {
         std::wcerr << L"Timed out waiting for device enumeration.\n";
         SwDeviceClose(device);
         CloseHandle(state.eventHandle);
         return 4;
     }
-
     if (FAILED(state.result)) {
         std::wcerr << L"Device enumeration failed: 0x" << std::hex
                    << static_cast<unsigned long>(state.result) << L"\n";
@@ -82,11 +97,23 @@ int wmain() {
         return 5;
     }
 
-    std::wcout << L"Virtual display device created: " << state.instanceId << L"\n";
-    std::wcout << L"Keep this window open while using the virtual monitor.\n";
-    std::wcout << L"Press ENTER to remove the virtual display device.\n";
-    std::wstring ignored;
-    std::getline(std::wcin, ignored);
+    std::wcout << L"Drawing Tablet virtual display created: " << state.instanceId << L"\n";
+    if (background) {
+        HANDLE stop = CreateEventW(nullptr, TRUE, FALSE, kStopEvent);
+        if (!stop) {
+            std::wcerr << L"Unable to create stop event: " << GetLastError() << L"\n";
+            SwDeviceClose(device);
+            CloseHandle(state.eventHandle);
+            return 6;
+        }
+        std::wcout << L"Background device host running.\n";
+        WaitForSingleObject(stop, INFINITE);
+        CloseHandle(stop);
+    } else {
+        std::wcout << L"Press ENTER to remove the virtual display device.\n";
+        std::wstring ignored;
+        std::getline(std::wcin, ignored);
+    }
 
     SwDeviceClose(device);
     CloseHandle(state.eventHandle);
